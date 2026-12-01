@@ -147,7 +147,6 @@ for (const c of ACTIVE) {
 // ---------------------------------------------------------------------------
 // Deal pipeline. Closed deals map to the holdings above; open deals are the current pipeline.
 // ---------------------------------------------------------------------------
-const STAGES = ['Sourced', 'Screening', 'Diligence', 'IC review', 'Signed'];
 const deals = COMPANIES.map((c, i) => ({ deal_id: `D-${101 + i}`, project_name: `Project ${['Anvil', 'Quill', 'Marlow', 'Hearth', 'Signal', 'Molar', 'Carton', 'Shift', 'Route', 'Drip', 'Ledger', 'Gloss', 'Compass', 'Kennel', 'Vent', 'Charter', 'Remit', 'Kibble'][i]}`,
   target_name: c.name, sector: c.sector, stage: 'Closed', fund_id: c.fund, ev_musd: Math.round(c.cost * between(2.1, 2.6)), entry_multiple: r1(between(9, 13.5)),
   entered_date: new Date(Date.parse(c.invested) - 150 * 864e5).toISOString().slice(0, 10), status_date: c.invested, company_id: c.id,
@@ -258,7 +257,7 @@ for (const c of ACTIVE) {
   const terms = [
     ['Borrower', `${c.name} (and subsidiaries)`], ['Sponsor', `${FUNDS.find((f) => f.fund_id === c.fund).fund_name}`], ['Lenders', 'A club of direct lenders'],
     ['Term loan', `$${tl}M first lien term loan`], ['Revolving facility', `$${rcf}M revolving credit facility`],
-    ['Maturity', `${+c.invested.slice(0, 4) + 6}-${c.invested.slice(5, 7)}-${c.invested.slice(8, 10)} (term loan)`], ['Pricing', `Term SOFR + ${pick([500, 525, 550, 575])} bps, 0.75% floor`],
+    ['Maturity', `${2029 + (+c.invested.slice(0, 4) % 3)}-${c.invested.slice(5, 7)}-${c.invested.slice(8, 10)} (term loan, after the 2026 refinancing)`], ['Pricing', `Term SOFR + ${pick([500, 525, 550, 575])} bps, 0.75% floor`],
     ['Maximum Total Net Leverage Ratio', `${c.cov.toFixed(2)}x, tested quarterly on LTM adjusted EBITDA`],
     ['Minimum Interest Coverage Ratio', `${c.icr.toFixed(2)}x, tested quarterly (LTM adjusted EBITDA / LTM cash interest)`],
     ['Equity cure', 'Up to two cures in any four consecutive quarters'], ['Reporting', 'Quarterly financial statements within 45 days of quarter end'],

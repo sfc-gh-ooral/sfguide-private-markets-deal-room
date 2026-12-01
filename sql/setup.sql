@@ -320,14 +320,16 @@ CREATE OR REPLACE SEMANTIC VIEW DEAL_ROOM_SV
     kpis AS KPI_QUARTERLY PRIMARY KEY (company_id, fiscal_quarter) COMMENT = 'Plan versus actual revenue and EBITDA per company and quarter. Q2 and Q3 2026 actuals were extracted from company report PDFs',
     monitor AS COMPANY_MONITOR PRIMARY KEY (company_id) COMMENT = 'Latest covenant tests and plan status per held company',
     exposure AS SECTOR_EXPOSURE PRIMARY KEY (fund_id, sector) COMMENT = 'Sector exposure at cost as a share of fund commitments',
-    pipeline AS PIPELINE PRIMARY KEY (deal_id) COMMENT = 'Open deals in the pipeline'
+    pipeline AS PIPELINE PRIMARY KEY (deal_id) COMMENT = 'Open deals in the pipeline',
+    history AS DEALS PRIMARY KEY (deal_id) COMMENT = 'Every deal, open and closed, with its outcome (realized multiple, written down, held or open)'
   )
   RELATIONSHIPS (
     companies_to_funds AS companies (fund_id) REFERENCES funds,
     kpis_to_companies AS kpis (company_id) REFERENCES companies,
     monitor_to_companies AS monitor (company_id) REFERENCES companies,
     exposure_to_funds AS exposure (fund_id) REFERENCES funds,
-    pipeline_to_funds AS pipeline (fund_id) REFERENCES funds
+    pipeline_to_funds AS pipeline (fund_id) REFERENCES funds,
+    history_to_funds AS history (fund_id) REFERENCES funds
   )
   FACTS (
     funds.commitment_musd AS commitment_musd COMMENT = 'Fund commitments, USD millions',
@@ -339,6 +341,8 @@ CREATE OR REPLACE SEMANTIC VIEW DEAL_ROOM_SV
     funds.net_irr_pct AS net_irr_pct COMMENT = 'Net IRR in percent (simplified: no carried interest)',
     companies.cost_musd AS cost_musd COMMENT = 'Invested cost, USD millions',
     companies.fair_value_musd AS fair_value_musd COMMENT = 'Fair value of held companies, USD millions',
+    companies.realized_musd AS realized_musd COMMENT = 'Proceeds from exited companies, USD millions',
+    companies.multiple_on_cost AS ROUND(COALESCE(realized_musd, fair_value_musd) / cost_musd, 2) COMMENT = 'Realized or fair value divided by cost (MOIC)',
     kpis.plan_ebitda_musd AS plan_ebitda_musd COMMENT = 'Budgeted EBITDA for the quarter, USD millions',
     kpis.actual_ebitda_musd AS actual_ebitda_musd COMMENT = 'Actual adjusted EBITDA for the quarter, USD millions',
     kpis.plan_revenue_musd AS plan_revenue_musd COMMENT = 'Budgeted revenue, USD millions',
@@ -360,7 +364,7 @@ CREATE OR REPLACE SEMANTIC VIEW DEAL_ROOM_SV
     funds.vintage AS vintage COMMENT = 'Vintage year',
     companies.company_id AS company_id, companies.company_name AS company_name WITH SYNONYMS = ('holding', 'portfolio company'),
     companies.sector AS sector COMMENT = 'Healthcare Services, Software, Industrials, Consumer, Business Services, Fintech',
-    companies.status AS company_status COMMENT = 'Held or Exited',
+    companies.company_status AS status COMMENT = 'Held or Exited',
     kpis.fiscal_quarter AS fiscal_quarter COMMENT = 'Quarter like 2026Q3. The latest reported quarter is 2026Q3',
     kpis.actual_source AS actual_source COMMENT = 'Where the actual came from: portfolio system or company report (AI_EXTRACT)',
     kpis.source_file AS source_file COMMENT = 'Company report PDF the actual was extracted from',
@@ -373,7 +377,11 @@ CREATE OR REPLACE SEMANTIC VIEW DEAL_ROOM_SV
     exposure.exposure_sector AS sector,
     pipeline.deal_id AS deal_id, pipeline.project_name AS project_name, pipeline.target_name AS target_name,
     pipeline.stage AS stage COMMENT = 'Sourced, Screening, Diligence, IC review, Signed',
-    pipeline.pipeline_sector AS sector
+    pipeline.pipeline_sector AS sector,
+    history.history_deal_id AS deal_id, history.history_project AS project_name WITH SYNONYMS = ('past deal', 'prior deal'),
+    history.history_target AS target_name, history.history_sector AS sector, history.history_stage AS stage,
+    history.outcome AS outcome COMMENT = 'Realized multiple for exits, Written down for losses, Held, or Open for the pipeline',
+    history.history_company_id AS company_id
   )
   METRICS (
     funds.total_commitments AS SUM(funds.commitment_musd) COMMENT = 'Total commitments, USD millions',
@@ -391,7 +399,7 @@ CREATE OR REPLACE AGENT DEAL_ROOM_AGENT
   models:
     orchestration: auto
   instructions:
-    response: "You help a private equity investment team. Figures are USD millions. The latest reported quarter is 2026Q3 and NAV is as of 2026-09-30. Answer briefly. Name the companies, quarters and figures. Cite the source PDF file name for any fact that came from a document or from a column like source_file, report_file or term_sheet_file. Say the data is synthetic. Do not name any real company."
+    response: "You help a private equity investment team. Figures are USD millions. The latest reported quarter is 2026Q3 and NAV is as of 2026-09-30. Answer briefly. Name the companies, quarters and figures. For how a past deal turned out, read the outcome column of the deal history. Cite the source PDF file name for any fact that came from a document or from a column like source_file, report_file or term_sheet_file. Say the data is synthetic. Do not name any real company."
     orchestration: "Use the fund_data tool for funds, holdings, plan versus actual KPIs, covenant status, sector exposure and the pipeline. Use the documents tool for anything written in deal memos, term sheets or company reports, such as commentary, risks, covenant wording or why a company missed plan. Use both when a question asks what happened and why."
   tools:
     - tool_spec:
