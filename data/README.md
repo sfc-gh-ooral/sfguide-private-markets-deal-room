@@ -24,6 +24,8 @@ node scripts/generate-data.mjs
 | `docs/TS_<company>.pdf` | 14 | Credit facility term sheets with leverage and interest coverage covenants |
 | `docs/MEMO_<deal>.pdf` | 11 | Investment committee memos: the five Fund II deals and six open deals |
 
+EBITDA is stored to the nearest $0.1M, so a quarter that lands within about $0.05M of plan rounds to plan exactly and shows 0.0% vs plan. That's why a handful of quarters (17 at setup, 6 of them on the latest report) read 0.0%; it's rounding, not a missing value.
+
 `public/docs/` has an SVG copy of each PDF page (and the PDF itself) so the app can draw AI_EXTRACT citation boxes on the page.
 
 ## Planted stories

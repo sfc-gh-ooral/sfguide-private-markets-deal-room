@@ -62,6 +62,32 @@ async function extractOnStage(stage: string, file: string, docType: string): Pro
   return [rows[0], ms];
 }
 
+// Full text with AI_PARSE_DOCUMENT (OCR mode, as in setup) and the same chunking setup uses for Cortex Search.
+async function parseOnStage(stage: string, file: string): Promise<{ text: string; chunks: string[] }> {
+  const [r] = await query<Row>(
+    `SELECT p.content AS T, SNOWFLAKE.CORTEX.SPLIT_TEXT_RECURSIVE_CHARACTER(p.content, 'none', 1400, 150) AS C
+     FROM (SELECT AI_PARSE_DOCUMENT(TO_FILE(?, ?), {'mode': 'OCR'}):content::STRING AS content) p`, [stage, file]);
+  return { text: str(r?.T), chunks: parse<string[]>(r?.C) ?? [] };
+}
+
+// Re-parse a DEAL_DOCS file in place: replace its DOC_TEXT row and DOC_CHUNKS rows. DOC_SEARCH picks the
+// new chunks up on its next refresh (TARGET_LAG 1 day).
+async function reparseDealDoc(file: string): Promise<{ parsedChars: number; chunks: number }> {
+  const { text } = await parseOnStage('@DEALS.DEAL_DOCS', file);
+  await query('DELETE FROM DEALS.DOC_TEXT WHERE file_name = ?', [file]);
+  await query('INSERT INTO DEALS.DOC_TEXT (file_name, content) SELECT ?, ?', [file, text]);
+  await query('DELETE FROM DEALS.DOC_CHUNKS WHERE file_name = ?', [file]);
+  await query(`INSERT INTO DEALS.DOC_CHUNKS
+    SELECT t.file_name, m.title, m.doc_type, m.fund_id, m.deal_id, m.company_id, COALESCE(pc.company_name, dl.target_name), m.fiscal_quarter, m.doc_date,
+           c.index, c.value::STRING
+    FROM DEALS.DOC_TEXT t JOIN DEALS.DOCUMENTS m ON m.file_name = t.file_name
+    LEFT JOIN DEALS.PORTFOLIO_COMPANIES pc ON pc.company_id = m.company_id LEFT JOIN DEALS.DEALS dl ON dl.deal_id = m.deal_id,
+    LATERAL FLATTEN(input => SNOWFLAKE.CORTEX.SPLIT_TEXT_RECURSIVE_CHARACTER(t.content, 'none', 1400, 150)) c
+    WHERE t.file_name = ?`, [file]);
+  const [c] = await query<Row>('SELECT COUNT(*) AS N FROM DEALS.DOC_CHUNKS WHERE file_name = ?', [file]);
+  return { parsedChars: text.length, chunks: num(c?.N) };
+}
+
 export const liveData: DealData = {
   async overview(): Promise<Overview> {
     const [[funds, nav, pipe, exp, alerts], latencyMs] = await timed(() => Promise.all([
@@ -146,13 +172,15 @@ export const liveData: DealData = {
   async reextract(file): Promise<Extraction> {
     const [m] = await query<Row>('SELECT doc_type FROM DEALS.DOCUMENTS WHERE file_name = ?', [file]);
     if (!m) throw new Error('Unknown document');
-    const [row, latencyMs] = await extractOnStage('@DEALS.DEAL_DOCS', file, str(m.DOC_TYPE));
+    // AI_EXTRACT re-reads the fields while AI_PARSE_DOCUMENT re-parses the text and search chunks.
+    const t0 = Date.now();
+    const [[row], parsed] = await Promise.all([extractOnStage('@DEALS.DEAL_DOCS', file, str(m.DOC_TYPE)), reparseDealDoc(file)]);
     const r = parse<ExtractResult>(row.R);
-    return { fields: toFields(str(m.DOC_TYPE), r), file, stage: '@DEAL_DOCS', error: r.error ?? null, source: 'snowflake', role: ROLE, latencyMs };
+    return { fields: toFields(str(m.DOC_TYPE), r), file, stage: '@DEAL_DOCS', error: r.error ?? null, ...parsed, source: 'snowflake', role: ROLE, latencyMs: Date.now() - t0 };
   },
 
   async upload(name, base64, docType): Promise<Extraction> {
-    // Stage the PDF with PUT, refresh the directory table, and run AI_EXTRACT with the template for its type.
+    // Stage the PDF with PUT, refresh the directory table, then run AI_EXTRACT with the template for its type and AI_PARSE_DOCUMENT.
     const safe = `${randomUUID().slice(0, 8)}_${name.replace(/[^A-Za-z0-9._-]/g, '_').replace(/\.pdf$/i, '').slice(0, 60)}.pdf`;
     const dir = mkdtempSync(join(tmpdir(), 'pmdr-'));
     const path = join(dir, safe);
@@ -161,11 +189,13 @@ export const liveData: DealData = {
       const t0 = Date.now();
       await query(`PUT 'file://${path.replace(/'/g, '')}' @APP.UPLOADS AUTO_COMPRESS = FALSE OVERWRITE = TRUE`);
       await query('ALTER STAGE APP.UPLOADS REFRESH');
-      const [row] = await extractOnStage('@APP.UPLOADS', safe, docType);
+      const [[row], parsed] = await Promise.all([extractOnStage('@APP.UPLOADS', safe, docType), parseOnStage('@APP.UPLOADS', safe)]);
       const latencyMs = Date.now() - t0;
       const r = parse<ExtractResult>(row.R);
-      await query('INSERT INTO APP.UPLOAD_EXTRACTS (file_name, doc_type, result, latency_ms) SELECT ?, ?, PARSE_JSON(?), ?', [safe, docType, JSON.stringify(r), latencyMs]);
-      return { fields: toFields(docType, r), file: safe, stage: '@APP.UPLOADS', error: r.error ?? null, source: 'snowflake', role: ROLE, latencyMs };
+      const counts = { parsedChars: parsed.text.length, chunks: parsed.chunks.length };
+      await query('INSERT INTO APP.UPLOAD_EXTRACTS (file_name, doc_type, result, parsed_chars, chunks, latency_ms) SELECT ?, ?, PARSE_JSON(?), ?, ?, ?',
+        [safe, docType, JSON.stringify(r), counts.parsedChars, counts.chunks, latencyMs]);
+      return { fields: toFields(docType, r), file: safe, stage: '@APP.UPLOADS', error: r.error ?? null, ...counts, source: 'snowflake', role: ROLE, latencyMs };
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

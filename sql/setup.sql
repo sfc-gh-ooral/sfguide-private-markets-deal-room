@@ -426,7 +426,7 @@ CREATE OR REPLACE AGENT DEAL_ROOM_AGENT
 -- 8. App tables: documents uploaded through the app --------------------------
 CREATE STAGE IF NOT EXISTS APP.UPLOADS DIRECTORY = (ENABLE = TRUE) ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE') COMMENT = 'PDFs uploaded from the Document intake screen';
 CREATE OR REPLACE TABLE APP.UPLOAD_EXTRACTS (
-  upload_id STRING DEFAULT UUID_STRING(), file_name STRING, doc_type STRING, result VARIANT, latency_ms NUMBER,
+  upload_id STRING DEFAULT UUID_STRING(), file_name STRING, doc_type STRING, result VARIANT, parsed_chars NUMBER, chunks NUMBER, latency_ms NUMBER,
   uploaded_by STRING DEFAULT CURRENT_USER(), uploaded_at TIMESTAMP_NTZ DEFAULT SYSDATE());  -- UTC
 
 -- 9. Quick checks ---------------------------------------------------------------

@@ -43,7 +43,7 @@ flowchart LR
 | Capability | Where it is used |
 |---|---|
 | Directory tables | `DIRECTORY(@DEAL_DOCS)` lists files for the AI functions and the Document intake list |
-| AI_PARSE_DOCUMENT (OCR mode) | `DOC_TEXT`: full text of every PDF, chunked into `DOC_CHUNKS` |
+| AI_PARSE_DOCUMENT (OCR mode) | `DOC_TEXT`: full text of every PDF, chunked into `DOC_CHUNKS`; the app re-parses one file on re-extract and parses each upload |
 | AI_EXTRACT with `citation => TRUE` (citations are Preview) | `DOC_EXTRACT` at setup; Re-extract and Upload run it live from the app, using the template for the document type in `EXTRACT_TEMPLATES` |
 | SQL views | Plan against actual, covenant tests, fund metrics, sector exposure, pipeline |
 | JavaScript UDF | `XIRR` for net IRR over dated cash flows |

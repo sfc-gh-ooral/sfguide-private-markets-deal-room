@@ -54,7 +54,7 @@ function Upload() {
   };
   return (
     <Ledger title={<span className="inline-flex items-center gap-2"><FileUp className="w-4 h-4" aria-hidden />Upload a document</span>}
-      sub="Live mode: the PDF is staged with PUT and read with AI_EXTRACT using the template for its type">
+      sub="Live mode: the PDF is staged with PUT, read with AI_EXTRACT using the template for its type, and parsed with AI_PARSE_DOCUMENT">
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-xs"><span className="smallcaps block mb-1">Document type</span>
           <select value={type} onChange={(e) => setType(e.target.value)} className="btn !font-normal">{DOC_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
@@ -71,7 +71,7 @@ function Upload() {
         {state.res && (
           <div className="grid md:grid-cols-2 gap-4">
             {state.url && <iframe title="Uploaded PDF" src={state.url} className="w-full h-[420px]" style={{ border: '1px solid var(--rule-2)' }} />}
-            <div className="min-w-0"><div className="flex flex-wrap gap-2 mb-2"><SampleAi p={state.res} /><span className="badge mono">{state.res.stage}/{state.res.file}</span></div>
+            <div className="min-w-0"><div className="flex flex-wrap gap-2 mb-2"><SampleAi p={state.res} /><span className="badge mono">{state.res.stage}/{state.res.file}</span>{state.res.parsedChars != null && <ParseBadge chars={state.res.parsedChars} chunks={state.res.chunks ?? 0} />}</div>
               <Fields fields={state.res.fields} active={active} onPick={setActive} /></div>
           </div>
         )}
@@ -153,10 +153,10 @@ function Viewer({ file }: { file: string }) {
       </section>
       <div className="space-y-4 min-w-0">
         <Ledger title="Extracted fields" sub="AI_EXTRACT with citations (Preview). Pick a field to highlight it on the page."
-          right={<span className="badge">AI_PARSE_DOCUMENT: {d.parsedChars.toLocaleString()} chars · {d.chunks} search chunk{d.chunks === 1 ? '' : 's'}</span>}>
+          right={<ParseBadge chars={run.res?.parsedChars ?? d.parsedChars} chunks={run.res?.chunks ?? d.chunks} />}>
           <Fields fields={d.fields} active={active} onPick={setActive} compare={run.res?.fields} />
         </Ledger>
-        <Ledger title="Run AI_EXTRACT again" sub="Re-reads this PDF now and compares each field with the stored result">
+        <Ledger title="Run AI_EXTRACT again" sub="Re-reads this PDF now, compares each field with the stored result, and re-parses its text and search chunks with AI_PARSE_DOCUMENT">
           <div className="flex flex-wrap items-center gap-3">
             <button className="btn btn-primary" onClick={rerun} disabled={!!run.kind}><RefreshCw className="w-4 h-4" aria-hidden />Re-extract</button>
             {run.res && <SampleAi p={run.res} />}
@@ -168,4 +168,8 @@ function Viewer({ file }: { file: string }) {
       </div>
     </div>
   );
+}
+
+function ParseBadge({ chars, chunks }: { chars: number; chunks: number }) {
+  return <span className="badge">AI_PARSE_DOCUMENT: {chars.toLocaleString()} chars · {chunks} search chunk{chunks === 1 ? '' : 's'}</span>;
 }

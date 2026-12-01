@@ -30,12 +30,12 @@ export const mockData: DealData = {
   async documents() { return mock(await get<DocList>('documents.json')); },
   async document(file) { const d = await get<DocDetail>(`doc/${key(file)}.json`).catch(() => null); return d && mock(d); },
   async reextract(file) {
-    const [d] = await Promise.all([get<Extraction>(`extract/${key(file)}.json`), think(SAMPLE_DELAY_MS.extract)]);
-    return mock(d);
+    const [d, doc] = await Promise.all([get<Extraction>(`extract/${key(file)}.json`), get<DocDetail>(`doc/${key(file)}.json`), think(SAMPLE_DELAY_MS.extract)]);
+    return mock({ ...d, parsedChars: doc.parsedChars, chunks: doc.chunks });
   },
   async upload() {
     await think(600);
-    throw new Error('Uploading runs AI_EXTRACT in your Snowflake account, so it needs Live mode. In this sample, pick a document from the list instead.');
+    throw new Error('Uploading runs AI_EXTRACT and AI_PARSE_DOCUMENT in your Snowflake account, so it needs Live mode. In this sample, pick a document from the list instead.');
   },
   async monitor() { return mock(await get<Monitor>('monitor.json')); },
   async company(id) { const d = await get<CompanyDetail>(`company/${id}.json`).catch(() => null); return d && mock(d); },

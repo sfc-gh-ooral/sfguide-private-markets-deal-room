@@ -24,7 +24,7 @@ export interface ExtractedField { key: string; label: string; value: string; box
 export interface DocMeta { file: string; docType: string; title: string; companyId: string; company: string; dealId: string; fundId: string; quarter: string; date: string }
 export interface DocList extends Provenance { docs: DocMeta[] }
 export interface DocDetail extends Provenance { meta: DocMeta; fields: ExtractedField[]; parsedChars: number; chunks: number; extractedAt: string }
-export interface Extraction extends Provenance { fields: ExtractedField[]; file: string; stage: string; error?: string | null }
+export interface Extraction extends Provenance { fields: ExtractedField[]; file: string; stage: string; error?: string | null; parsedChars?: number; chunks?: number }
 
 export interface SimilarDeal { file: string; dealId: string; project: string; target: string; score: number; outcome: string; snippet: string }
 export interface DealDetail extends Provenance { deal: Deal; fields: ExtractedField[]; similar: SimilarDeal[] }

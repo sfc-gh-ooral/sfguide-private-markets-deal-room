@@ -12,13 +12,13 @@ const STEPS: Record<ReasoningKind, string[]> = {
   extract: [
     'Reading the PDF from the DEAL_DOCS stage with TO_FILE',
     'Loading the field template for this document type',
-    'Running AI_EXTRACT with citations (Preview) on PMDR_WH',
-    'Matching each answer to its page box',
+    'Running AI_EXTRACT with citations (Preview) and AI_PARSE_DOCUMENT on PMDR_WH',
+    'Rewriting DOC_TEXT and DOC_CHUNKS for this file',
   ],
   upload: [
     'Uploading the PDF to the APP.UPLOADS stage with PUT',
     'Refreshing the stage directory table',
-    'Running AI_EXTRACT with citations on PMDR_WH',
+    'Running AI_EXTRACT with citations and AI_PARSE_DOCUMENT on PMDR_WH',
     'Saving the result to APP.UPLOAD_EXTRACTS',
   ],
   similar: [

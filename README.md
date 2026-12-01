@@ -13,7 +13,7 @@ Give a private-markets team one workspace for deal flow and portfolio monitoring
 | Screen | What it does | Snowflake capability |
 |---|---|---|
 | Funds and pipeline | Commitments, called, distributed, NAV, net IRR, TVPI and DPI per fund; sector concentration against limits; open deals by stage; similar past deals for any IC memo | SQL views, JavaScript UDF (XIRR), Cortex Search |
-| Document intake | Pick or upload a PDF; extracted terms and KPIs side by side with the page, with each answer's location boxed; re-run extraction live | AI_EXTRACT (the `citation` option is Preview), AI_PARSE_DOCUMENT, directory tables, PUT to an internal stage |
+| Document intake | Pick or upload a PDF; extracted terms and KPIs side by side with the page, with each answer's location boxed; re-run extraction and parsing live | AI_EXTRACT (the `citation` option is Preview), AI_PARSE_DOCUMENT, directory tables, PUT to an internal stage |
 | Portfolio monitoring | Covenant tests and plan status for every held company, breaches first; drill-down with plan against actual and the covenant math | SQL views over AI_EXTRACT output and the KPI plan table |
 | Ask the deal room | Questions answered from tables and documents together, with the PDF files cited | Cortex Agents, Cortex Analyst on a semantic view, Cortex Search |
 
@@ -83,7 +83,7 @@ The warehouse suspends after 60 seconds idle. The Cortex Search service has a 1-
 - **Covenant tests use reported figures** (net debt and LTM adjusted EBITDA as printed in the company report). Real credit agreements define EBITDA with add-backs and test on the compliance certificate; adapt `COMPANY_MONITOR` to your definitions.
 - **Citations are a Preview option of AI_EXTRACT.** The rest of the pack uses generally available features. Without `citation => TRUE`, extraction still works; only the page boxes go away.
 - **The citation overlay** draws AI_EXTRACT's page boxes on an SVG copy of each synthetic PDF, generated alongside it. For uploaded files the app shows the PDF and the fields, without boxes.
-- **Extraction runs at setup**, not on a schedule. New files on the stage need `ALTER STAGE ... REFRESH` and the `DOC_EXTRACT` insert again; a stream and task would make that continuous.
+- **Bulk extraction runs at setup**, not on a schedule. New files on the stage need `ALTER STAGE ... REFRESH` and the `DOC_EXTRACT` insert again; a stream and task would make that continuous.
 - **Extraction accuracy is measured on synthetic, cleanly formatted PDFs** (28 of 28 reports had all five figures exact, and a re-run of all 53 documents returned the same value for 462 of 491 fields, ignoring a trailing "x" on multiples; 23 of the 29 differences were reworded commentary summaries, and the rest were pricing text that sometimes dropped the rate floor and three IC memo fields). Real reports with tables across pages, scans or footnotes will do worse; test on your own documents.
 - **Agent answers vary between runs.** The recorded sample answers are one live run. The agent is instructed to cite files and say the data is synthetic, but check its figures against the monitoring screen.
 - **Uploads** are limited to 4 MB PDFs, go to `APP.UPLOADS`, and are not added to search or monitoring.
@@ -98,7 +98,7 @@ For the full walkthrough, see [BUILD-GUIDE.md](BUILD-GUIDE.md).
 
 ## How it works
 
-- PDFs sit on an encrypted internal stage with a directory table. `AI_PARSE_DOCUMENT` (OCR mode) reads the full text, which is chunked for Cortex Search.
+- PDFs sit on an encrypted internal stage with a directory table. `AI_PARSE_DOCUMENT` (OCR mode) reads the full text, which is chunked for Cortex Search. Setup parses every file; the app parses again on re-extract (rewriting that file's `DOC_TEXT` and `DOC_CHUNKS` rows, which `DOC_SEARCH` picks up on its next refresh) and on upload (character and chunk counts saved to `APP.UPLOAD_EXTRACTS`).
 - `AI_EXTRACT` reads each document with a field template for its type (quarterly report, term sheet, IC memo) and returns a page box for every answer.
 - SQL views join extracted figures with the plan table and the term-sheet covenants, and compute fund metrics from cash flows.
 - A Cortex Agent answers questions with Cortex Analyst on the `DEAL_ROOM_SV` semantic view and Cortex Search over the documents.
