@@ -117,7 +117,7 @@ LEFT JOIN PORTFOLIO_COMPANIES pc ON pc.company_id = m.company_id
 LEFT JOIN DEALS dl ON dl.deal_id = m.deal_id,
 LATERAL FLATTEN(input => SNOWFLAKE.CORTEX.SPLIT_TEXT_RECURSIVE_CHARACTER(t.content, 'none', 1400, 150)) c;
 
--- 3b. Fields from each document type with AI_EXTRACT. citation => TRUE returns the page box of each answer.
+-- 3b. Fields from each document type with AI_EXTRACT. citation => TRUE (a Preview option) returns the page box of each answer.
 CREATE OR REPLACE TABLE EXTRACT_TEMPLATES (doc_type STRING, template VARIANT);
 INSERT INTO EXTRACT_TEMPLATES
 SELECT 'Quarterly report', PARSE_JSON('{

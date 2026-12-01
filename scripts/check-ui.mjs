@@ -11,7 +11,7 @@ for (const [w, h, dark] of [[1440, 900, false], [390, 844, false], [390, 844, tr
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: dark ? 'dark' : 'light' });
   if (SAMPLE) await ctx.addInitScript(() => localStorage.setItem('pmdr-mode', 'sample'));
   const page = await ctx.newPage();
-  page.on('console', (m) => { if (m.type() === 'error') problems.push(`${w}px console: ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(`${w}px console: ${m.text()} ${m.location()?.url ?? ''}`); });
   page.on('pageerror', (e) => problems.push(`${w}px pageerror: ${e.message}`));
   const overflow = async (name) => {
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);

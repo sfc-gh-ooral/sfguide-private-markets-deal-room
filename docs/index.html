@@ -120,7 +120,7 @@ footer { padding: 30px 0 48px; font-size: 14px; color: var(--ink-3); }
       <figure><img src="images/2-deal.jpg" width="1600" height="1000" alt="Project Wren deal drawer: $410M enterprise value, $185M equity check, Healthcare Services would reach 47.2% of Fund IV if closed, the memo's thesis and risks, and similar past deals led by Project Marlow, written down and exited at 0.32x">
         <figcaption><b>Similar past deals.</b> Cortex Search queries every IC memo with this deal&rsquo;s thesis and risks. Project Wren&rsquo;s closest match is a physical therapy roll-up that was written down.</figcaption></figure>
       <figure><img src="images/3-documents.jpg" width="1600" height="1000" alt="Document intake: a list of 53 documents, the Brenvale Dental Partners Q3 2026 report with the adjusted EBITDA figure highlighted on the page, and the extracted fields next to it">
-        <figcaption><b>Document intake.</b> AI_EXTRACT reads each PDF from a stage with a directory table and returns a page box for every answer, drawn on the page. AI_PARSE_DOCUMENT supplies the full text for search.</figcaption></figure>
+        <figcaption><b>Document intake.</b> AI_EXTRACT reads each PDF from a stage with a directory table. Its citation option (Preview) returns a page box for every answer, drawn on the page. AI_PARSE_DOCUMENT supplies the full text for search.</figcaption></figure>
       <figure><img src="images/4-monitoring.jpg" width="1600" height="1000" alt="Portfolio monitoring: one covenant breach, one holding that missed plan twice, one on watch, 28 of 28 reports extracted exactly, and a holdings table led by Ostrem Packaging Solutions at 5.29x net leverage against a 5.00x maximum">
         <figcaption><b>Portfolio monitoring.</b> Covenant limits come from the term sheets and test figures from the latest reports, both read with AI_EXTRACT. Breaches sort first.</figcaption></figure>
       <figure><img src="images/5-company.jpg" width="1600" height="1000" alt="Brenvale Dental Partners drawer: missed plan twice, net leverage 5.18x against a 6.25x maximum, and a chart of EBITDA plan against actuals where Q2 and Q3 2026 came from company report PDFs">
@@ -148,7 +148,7 @@ footer { padding: 30px 0 48px; font-size: 14px; color: var(--ink-3); }
     <div class="flow">
       <div><span class="smallcaps">1 · Stage</span><b>Directory table</b><span>PDFs land on an encrypted stage; the directory table lists them for the AI functions.</span></div>
       <div><span class="smallcaps">2 · Read</span><b>AI_PARSE_DOCUMENT</b><span>Full text of every file (OCR mode), split into chunks.</span></div>
-      <div><span class="smallcaps">3 · Extract</span><b>AI_EXTRACT</b><span>One field template per document type, with page citations.</span></div>
+      <div><span class="smallcaps">3 · Extract</span><b>AI_EXTRACT</b><span>One field template per document type, with page citations (Preview).</span></div>
       <div><span class="smallcaps">4 · Monitor</span><b>SQL views</b><span>Plan against actual, covenant tests, sector exposure, IRR and TVPI.</span></div>
       <div><span class="smallcaps">5 · Ask</span><b>Cortex Agent</b><span>Cortex Analyst on a semantic view plus Cortex Search over the documents.</span></div>
     </div>
@@ -156,7 +156,7 @@ footer { padding: 30px 0 48px; font-size: 14px; color: var(--ink-3); }
       <table>
         <thead><tr><th>Screen</th><th>Snowflake capability</th><th>Live timing on this data</th></tr></thead>
         <tbody>
-          <tr><td>Document intake</td><td><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_extract">AI_EXTRACT</a> with citations, <a href="https://docs.snowflake.com/en/sql-reference/functions/ai_parse_document">AI_PARSE_DOCUMENT</a>, <a href="https://docs.snowflake.com/en/user-guide/data-load-dirtables">directory tables</a></td><td>Re-extract one PDF: 3.7 to 11.9 s (median 7.2 s). Upload and extract: about 6 s.</td></tr>
+          <tr><td>Document intake</td><td><a href="https://docs.snowflake.com/en/sql-reference/functions/ai_extract">AI_EXTRACT</a> with citations (citations are Preview), <a href="https://docs.snowflake.com/en/sql-reference/functions/ai_parse_document">AI_PARSE_DOCUMENT</a>, <a href="https://docs.snowflake.com/en/user-guide/data-load-dirtables">directory tables</a></td><td>Re-extract one PDF: 3.7 to 11.9 s (median 7.2 s). Upload and extract: about 6 s.</td></tr>
           <tr><td>Funds and pipeline</td><td>SQL views, a JavaScript UDF for XIRR, <a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-overview">Cortex Search</a> for similar deals</td><td>Similar past deals: 0.7 to 1.3 s</td></tr>
           <tr><td>Portfolio monitoring</td><td>SQL views over extracted fields and the KPI plan table</td><td>About 1 s</td></tr>
           <tr><td>Ask the deal room</td><td><a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents">Cortex Agents</a>, <a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst">Cortex Analyst</a> on a <a href="https://docs.snowflake.com/en/user-guide/views-semantic/overview">semantic view</a>, Cortex Search</td><td>19 to 22 s per question</td></tr>

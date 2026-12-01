@@ -152,7 +152,7 @@ function Viewer({ file }: { file: string }) {
         <div className="ledger-body"><DocPage file={d.meta.file} fields={d.fields} active={active} /></div>
       </section>
       <div className="space-y-4 min-w-0">
-        <Ledger title="Extracted fields" sub="AI_EXTRACT with citations. Pick a field to highlight it on the page."
+        <Ledger title="Extracted fields" sub="AI_EXTRACT with citations (Preview). Pick a field to highlight it on the page."
           right={<span className="badge">AI_PARSE_DOCUMENT: {d.parsedChars.toLocaleString()} chars · {d.chunks} search chunk{d.chunks === 1 ? '' : 's'}</span>}>
           <Fields fields={d.fields} active={active} onPick={setActive} compare={run.res?.fields} />
         </Ledger>
