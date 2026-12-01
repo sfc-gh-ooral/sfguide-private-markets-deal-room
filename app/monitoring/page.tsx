@@ -48,9 +48,9 @@ function CompanyDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                   <YAxis tickFormatter={(v: number) => `$${v}M`} tick={{ fontSize: 11, fill: 'var(--ink-3)' }} width={50} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--rule-2)', fontSize: 12 }} formatter={(v) => (v === null ? '—' : musd(Number(v)))} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="fromSystem" name="Actual (portfolio system)" stackId="a" fill="var(--slate)" />
-                  <Bar dataKey="fromPdf" name="Actual (company report)" stackId="a" fill="var(--brass)" />
-                  <Line dataKey="planEbitda" name="Plan" stroke="var(--ink)" strokeDasharray="4 3" strokeWidth={1.5} dot={{ r: 2 }} />
+                  <Bar isAnimationActive={false} dataKey="fromSystem" name="Actual (portfolio system)" stackId="a" fill="var(--slate)" />
+                  <Bar isAnimationActive={false} dataKey="fromPdf" name="Actual (company report)" stackId="a" fill="var(--brass)" />
+                  <Line isAnimationActive={false} dataKey="planEbitda" name="Plan" stroke="var(--ink)" strokeDasharray="4 3" strokeWidth={1.5} dot={{ r: 2 }} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>

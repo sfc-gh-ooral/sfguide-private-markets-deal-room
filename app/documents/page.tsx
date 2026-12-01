@@ -12,6 +12,8 @@ import { HOSTED_EXAMPLE } from '@/lib/hosted';
 import { DOC_TYPES, type DocMeta, type ExtractedField, type Extraction } from '@/lib/types';
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+// Values compare equal when they differ only in spacing, case or a trailing "x" (5.00 and 5.00x).
+const same = (a = '', b = '') => a.trim().toLowerCase().replace(/x$/, '') === b.trim().toLowerCase().replace(/x$/, '');
 const TYPE_SHORT: Record<string, string> = { 'Quarterly report': 'Report', 'Term sheet': 'Term sheet', 'Deal memo': 'IC memo' };
 
 function Fields({ fields, active, onPick, compare }: { fields: ExtractedField[]; active?: string; onPick: (k: string) => void; compare?: ExtractedField[] }) {
@@ -19,14 +21,14 @@ function Fields({ fields, active, onPick, compare }: { fields: ExtractedField[];
     <div>
       {fields.map((f) => {
         const again = compare?.find((c) => c.key === f.key);
-        const same = again && again.value.trim() === f.value.trim();
+        const unchanged = again && same(again.value, f.value);
         return (
           <button key={f.key} onClick={() => onPick(f.key)} className="w-full text-left py-2 px-2 grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] gap-3 text-sm border-b"
             style={{ background: active === f.key ? 'var(--brass-soft)' : undefined, borderColor: 'var(--rule)' }} aria-pressed={active === f.key}>
             <span className="smallcaps pt-0.5">{f.label}</span>
             <span className="min-w-0">
               <span className={/^\$|x$|^\d/.test(f.value) ? 'mono' : ''} style={{ overflowWrap: 'anywhere' }}>{f.value || <span className="muted">Not found</span>}</span>
-              {again && <span className={`block text-[11px] mt-0.5 ${same ? '' : 'font-semibold'}`} style={{ color: same ? 'var(--ok)' : 'var(--watch)' }}>{same ? 'Same on re-run' : `Re-run: ${again.value}`}</span>}
+              {again && <span className={`block text-[11px] mt-0.5 ${unchanged ? '' : 'font-semibold'}`} style={{ color: unchanged ? 'var(--ok)' : 'var(--watch)' }}>{unchanged ? 'Same on re-run' : `Re-run: ${again.value}`}</span>}
               {f.boxes.length === 0 && f.value && <span className="block text-[11px] muted">No page box returned</span>}
             </span>
           </button>
@@ -139,7 +141,7 @@ function Viewer({ file }: { file: string }) {
   };
   if (error) return <ErrorNote error={error} />;
   if (!d) return <div className="ledger p-6"><Skeleton lines={10} /></div>;
-  const same = run.res ? run.res.fields.filter((f) => d.fields.find((x) => x.key === f.key)?.value.trim() === f.value.trim()).length : 0;
+  const matching = run.res ? run.res.fields.filter((f) => same(d.fields.find((x) => x.key === f.key)?.value, f.value)).length : 0;
   return (
     <div className="grid xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 items-start min-w-0">
       <section className="ledger">
@@ -158,7 +160,7 @@ function Viewer({ file }: { file: string }) {
           <div className="flex flex-wrap items-center gap-3">
             <button className="btn btn-primary" onClick={rerun} disabled={!!run.kind}><RefreshCw className="w-4 h-4" aria-hidden />Re-extract</button>
             {run.res && <SampleAi p={run.res} />}
-            {run.res && <span className="text-xs muted">{same} of {run.res.fields.length} fields identical</span>}
+            {run.res && <span className="text-xs muted">{matching} of {run.res.fields.length} fields identical</span>}
           </div>
           {run.kind && <div className="mt-3"><Reasoning kind={run.kind} /></div>}
           {run.error && <p className="text-sm mt-3" role="alert" style={{ color: 'var(--breach)' }}>{run.error}</p>}

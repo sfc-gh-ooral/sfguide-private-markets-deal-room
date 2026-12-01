@@ -64,18 +64,35 @@ export function ErrorNote({ error }: { error: string }) {
 }
 
 // Minimal Markdown for agent answers: paragraphs, bullet and numbered lists, **bold**, `code`.
+// Lists are grouped line by line, so a bold heading line followed by bullets renders as a heading and a list.
 export function Markdown({ text }: { text: string }) {
   const inline = (s: string, k: string) => s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
     part.startsWith('**') ? <strong key={`${k}${i}`}>{part.slice(2, -2)}</strong> : part.startsWith('`') ? <code key={`${k}${i}`}>{part.slice(1, -1)}</code> : part);
-  const blocks = text.replace(/\r/g, '').split(/\n{2,}/);
-  return (
-    <div className="md text-sm">
-      {blocks.map((b, i) => {
-        const lines = b.split('\n').filter((l) => l.trim());
-        if (lines.length && lines.every((l) => /^\s*[-*] /.test(l))) return <ul key={i}>{lines.map((l, j) => <li key={j}>{inline(l.replace(/^\s*[-*] /, ''), `${i}-${j}`)}</li>)}</ul>;
-        if (lines.length && lines.every((l) => /^\s*\d+\. /.test(l))) return <ol key={i}>{lines.map((l, j) => <li key={j}>{inline(l.replace(/^\s*\d+\. /, ''), `${i}-${j}`)}</li>)}</ol>;
-        return <p key={i}>{lines.map((l, j) => <span key={j}>{j > 0 && <br />}{inline(l.replace(/^#+\s*/, ''), `${i}-${j}`)}</span>)}</p>;
-      })}
-    </div>
-  );
+  const out: React.ReactNode[] = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+  let para: string[] = [];
+  const flushPara = () => { if (para.length) out.push(<p key={out.length}>{para.map((l, j) => <span key={j}>{j > 0 && <br />}{inline(l, `${out.length}-${j}`)}</span>)}</p>); para = []; };
+  const flushList = () => {
+    if (!list) return;
+    const items = list.items.map((l, j) => <li key={j}>{inline(l, `${out.length}-${j}`)}</li>);
+    out.push(list.ordered ? <ol key={out.length}>{items}</ol> : <ul key={out.length}>{items}</ul>);
+    list = null;
+  };
+  for (const raw of text.replace(/\r/g, '').split('\n')) {
+    const line = raw.trim();
+    const bullet = /^[-*] (.*)/.exec(line), num = /^\d+\. (.*)/.exec(line);
+    if (!line) { flushPara(); flushList(); continue; }
+    if (bullet || num) {
+      flushPara();
+      const ordered = !!num;
+      if (list && list.ordered !== ordered) flushList();
+      if (!list) list = { ordered, items: [] };
+      list.items.push((bullet ?? num)![1]);
+      continue;
+    }
+    flushList();
+    para.push(line.replace(/^#+\s*/, ''));
+  }
+  flushPara(); flushList();
+  return <div className="md text-sm">{out}</div>;
 }

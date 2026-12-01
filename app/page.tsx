@@ -170,7 +170,7 @@ export default function FundsPage() {
                   <YAxis tickFormatter={(v: number) => `$${v}M`} tick={{ fontSize: 11, fill: 'var(--ink-3)' }} width={58} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--rule-2)', fontSize: 12 }} formatter={(v) => musd(Number(v))} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
-                  {o.funds.map((f) => <Line key={f.fundId} dataKey={f.fundId} name={short(f.fundName)} stroke={FUND_COLORS[f.fundId]} strokeWidth={2} dot={false} connectNulls={false} />)}
+                  {o.funds.map((f) => <Line isAnimationActive={false} key={f.fundId} dataKey={f.fundId} name={short(f.fundName)} stroke={FUND_COLORS[f.fundId]} strokeWidth={2} dot={false} connectNulls={false} />)}
                 </LineChart>
               </ResponsiveContainer>
             </div>
