@@ -44,7 +44,7 @@ function CompanyDrawer({ id, onClose }: { id: string; onClose: () => void }) {
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={c.kpis.map((k) => ({ ...k, label: qLabel(k.quarter), fromPdf: k.source.startsWith('Company report') ? k.actualEbitda : null, fromSystem: k.source.startsWith('Company report') ? null : k.actualEbitda }))} margin={{ left: 0, right: 8, top: 8 }}>
                   <CartesianGrid stroke="var(--rule)" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'var(--ink-3)' }} tickLine={false} axisLine={{ stroke: 'var(--rule-2)' }} />
+                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--ink-3)' }} tickLine={false} axisLine={{ stroke: 'var(--rule-2)' }} />
                   <YAxis tickFormatter={(v: number) => `$${v}M`} tick={{ fontSize: 11, fill: 'var(--ink-3)' }} width={50} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--rule-2)', fontSize: 12 }} formatter={(v) => (v === null ? '—' : musd(Number(v)))} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -54,7 +54,15 @@ function CompanyDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
-            <div className="scroll-x mt-3">
+            <ul className="md:hidden mt-3 text-sm">{c.kpis.map((k) => (
+              <li key={k.quarter} className="py-2 border-b" style={{ borderColor: 'var(--rule)' }}>
+                <div className="flex items-baseline justify-between gap-3"><span className="font-semibold">{qLabel(k.quarter)}</span>
+                  <span className="mono" style={k.vsPlan !== null && k.vsPlan < -5 ? { color: 'var(--breach)', fontWeight: 700 } : undefined}>{pct(k.vsPlan, 1, true)} vs plan</span></div>
+                <div className="mono text-xs text-2 mt-0.5">Plan {musd(k.planEbitda)} · Actual {musd(k.actualEbitda)}</div>
+                <div className="text-xs mt-0.5" style={{ overflowWrap: 'anywhere' }}>{k.file ? <Link className="underline mono" href={`/documents/?file=${k.file}`}>{k.file}</Link> : <span className="muted">{k.source}</span>}</div>
+              </li>
+            ))}</ul>
+            <div className="scroll-x mt-3 hidden md:block">
               <table className="tbl min-w-[520px]">
                 <thead><tr><th>Quarter</th><th className="num">Plan</th><th className="num">Actual</th><th className="num">vs plan</th><th>Source</th></tr></thead>
                 <tbody>{c.kpis.map((k) => (
@@ -108,14 +116,14 @@ export default function MonitoringPage() {
       </div>
       <Ledger title="Holdings" sub="Open a company for its plan history, covenant math and source documents"
         right={<div className="flex gap-1">{['All', 'F2', 'F3', 'F4'].map((f) => <button key={f} onClick={() => setFund(f)} className={`pill ${fund === f ? 'pill-brass' : 'pill-neutral'}`} aria-pressed={fund === f}>{f === 'All' ? 'All funds' : `Fund ${{ F2: 'II', F3: 'III', F4: 'IV' }[f]}`}</button>)}</div>}>
-        {!m ? <Skeleton lines={8} /> : (
-          <div className="scroll-x">
+        {!m ? <Skeleton lines={8} /> : (<>
+          <div className="scroll-x hidden md:block">
             <table className="tbl min-w-[980px]">
               <thead><tr><th>Company</th><th>Fund</th><th>Covenant</th><th className="num">Net leverage</th><th></th><th className="num">Interest cover</th><th>Plan</th><th className="num">Q3 vs plan</th><th className="num">Q2 vs plan</th><th className="num">Fair value</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.companyId} className="row-link" onClick={() => setCompany(r.companyId)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') setCompany(r.companyId); }}>
-                    <td><div className="font-semibold">{r.company}</div><div className="text-xs muted">{r.sector}</div></td>
+                  <tr key={r.companyId} className="row-link" onClick={() => setCompany(r.companyId)}>
+                    <td><button className="font-semibold text-left hover:underline" onClick={(e) => { e.stopPropagation(); setCompany(r.companyId); }}>{r.company}</button><div className="text-xs muted">{r.sector}</div></td>
                     <td className="text-xs">{r.fundName.replace('Growth Buyout ', '')}</td>
                     <td><StatusPill status={r.covenantStatus} /></td>
                     <td className="num" style={r.netLeverage > r.maxLeverage ? { color: 'var(--breach)', fontWeight: 700 } : undefined}>{times(r.netLeverage)} <span className="muted">/ {times(r.maxLeverage)}</span></td>
@@ -130,7 +138,27 @@ export default function MonitoringPage() {
               </tbody>
             </table>
           </div>
-        )}
+          {/* Phones: one block per company so every figure is visible without sideways scrolling. */}
+          <ul className="md:hidden">
+            {rows.map((r) => (
+              <li key={r.companyId}>
+                <button onClick={() => setCompany(r.companyId)} className="w-full text-left py-3 border-b block" style={{ borderColor: 'var(--rule)' }}>
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="min-w-0"><span className="block font-semibold text-sm">{r.company}</span><span className="block text-xs muted">{r.sector} · {r.fundName.replace('Growth Buyout ', '')}</span></span>
+                    <span className="mono text-sm shrink-0">{musd(r.fairValue)}</span>
+                  </span>
+                  <span className="flex flex-wrap gap-1.5 mt-2"><StatusPill status={r.covenantStatus} /><StatusPill status={r.planStatus} /></span>
+                  <span className="grid grid-cols-2 gap-x-3 gap-y-1 mt-2 text-xs">
+                    <span><span className="muted">Net leverage </span><span className="mono" style={r.netLeverage > r.maxLeverage ? { color: 'var(--breach)', fontWeight: 700 } : undefined}>{times(r.netLeverage)}</span><span className="mono muted"> / {times(r.maxLeverage)}</span></span>
+                    <span><span className="muted">Interest cover </span><span className="mono">{times(r.coverage)}</span><span className="mono muted"> / {times(r.minCoverage)}</span></span>
+                    <span><span className="muted">Q3 vs plan </span><span className="mono" style={r.lastVsPlan !== null && r.lastVsPlan < -5 ? { color: 'var(--breach)', fontWeight: 700 } : undefined}>{pct(r.lastVsPlan, 1, true)}</span></span>
+                    <span><span className="muted">Q2 vs plan </span><span className="mono" style={r.priorVsPlan !== null && r.priorVsPlan < -5 ? { color: 'var(--breach)', fontWeight: 700 } : undefined}>{pct(r.priorVsPlan, 1, true)}</span></span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>)}
         <p className="text-[11px] muted mt-3">Covenant limits come from each company&apos;s term sheet and test figures from its latest quarterly report, both read with AI_EXTRACT. Plan comes from the COMPANY_KPIS_QUARTERLY table.</p>
       </Ledger>
       {company && <CompanyDrawer id={company} onClose={() => setCompany(null)} />}
