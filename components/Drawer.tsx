@@ -3,15 +3,15 @@
 import { X } from 'lucide-react';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useDialogKeys } from '@/lib/use-dialog-keys';
 
 /** Side panel for drill-downs. Portaled to <body> so page animations never trap it under the header. */
 export function Drawer({ title, onClose, children }: { title: React.ReactNode; onClose: () => void; children: React.ReactNode }) {
+  useDialogKeys(true, onClose);
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', key);
     document.body.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', key); document.body.style.overflow = ''; };
-  }, [onClose]);
+    return () => { document.body.style.overflow = ''; };
+  }, []);
   return createPortal(
     <>
       <div className="fixed inset-0 z-50 bg-black/40" onClick={onClose} aria-hidden />

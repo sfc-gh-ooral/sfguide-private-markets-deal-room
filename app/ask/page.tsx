@@ -20,14 +20,21 @@ function Answer({ a }: { a: AskAnswer }) {
         {a.tools.map((t) => <span key={t} className="badge">{t}</span>)}
       </div>
       <Markdown text={a.text} />
-      {a.columns && a.rows && a.rows.length > 0 && (
-        <div className="scroll-x" style={{ border: '1px solid var(--rule)' }}>
+      {a.columns && a.rows && a.rows.length > 0 && (<>
+        <ul className="md:hidden space-y-2">{a.rows.map((r, i) => (
+          <li key={i} className="p-3 text-sm" style={{ border: '1px solid var(--rule)' }}>
+            <dl className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-x-3 gap-y-1">{a.columns!.map((c, j) => (
+              <div key={c} className="contents"><dt className="smallcaps pt-0.5">{c.replace(/_/g, ' ')}</dt><dd className={typeof r[j] === 'string' && /^-?\d/.test(String(r[j])) ? 'mono' : ''} style={{ overflowWrap: 'anywhere' }}>{r[j] ?? '—'}</dd></div>
+            ))}</dl>
+          </li>
+        ))}</ul>
+        <div className="scroll-x hidden md:block" style={{ border: '1px solid var(--rule)' }}>
           <table className="tbl min-w-[480px]">
             <thead><tr>{a.columns.map((c) => <th key={c}>{c.replace(/_/g, ' ')}</th>)}</tr></thead>
             <tbody>{a.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={typeof v === 'string' && /^-?\d/.test(v) ? 'num' : 'text-xs'}>{v ?? '—'}</td>)}</tr>)}</tbody>
           </table>
         </div>
-      )}
+      </>)}
       {a.citations.length > 0 && (
         <div>
           <div className="smallcaps mb-1.5">Sources</div>
