@@ -191,7 +191,7 @@ export default function FundsPage() {
       <Ledger title="Deal pipeline" sub="Open deals for Fund IV by stage. Open a deal to compare it with past IC memos." right={o && <span className="text-xs muted">{o.pipeline.length} open deals</span>}>
         {o ? (
           <div className="scroll-x">
-            <div className="grid grid-cols-5 gap-3 min-w-[900px]">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-x-3 gap-y-5 md:min-w-[900px]">
               {STAGES.map((s) => {
                 const ds = o.pipeline.filter((d) => d.stage === s);
                 return (
